@@ -1,0 +1,73 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  username  String   @unique
+  email     String?  @unique
+  password  String
+  createdAt DateTime @default(now())
+  
+  notebooks Notebook[]
+  resources Resource[]
+}
+
+model Notebook {
+  id          String   @id @default(uuid())
+  title       String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  resources   Resource[]
+}
+
+enum ResourceType {
+  TEXT
+  VIDEO
+  LINK
+  QNA
+}
+
+model Resource {
+  id               String       @id @default(uuid())
+  type             ResourceType @default(TEXT)
+  url              String?      
+  title            String?
+  summary          String?      // The "Proper Note"
+  
+  // Spaced Repetition Fields
+  isRevised        Boolean      @default(false)
+  revisionCount    Int          @default(0)
+  lastRevisedAt    DateTime?
+  nextRevisionDate DateTime?
+  
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  
+  notebookId       String
+  notebook         Notebook     @relation(fields: [notebookId], references: [id], onDelete: Cascade)
+  
+  userId           String
+  user             User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  logs             ResourceLog[]
+}
+
+model ResourceLog {
+  id         String   @id @default(uuid())
+  content    String
+  createdAt  DateTime @default(now())
+  
+  resourceId String
+  resource   Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+}
